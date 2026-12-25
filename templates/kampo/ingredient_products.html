@@ -1,0 +1,28 @@
+{% extends "base.html" %}
+
+{% block title %}{{ ingredient.name }}を含む薬 - おうち漢方ノート{% endblock %}
+
+{% block content %}
+
+<h1>{{ ingredient.name }}を含む薬</h1>
+
+<div class="card" style="background-color: #fff3e8; border: 2px solid #e98b32;">
+  <p>{{ ingredient.warning_text|linebreaksbr }}</p>
+  <p>{{ ingredient.name }}を含む薬は、全部で{{ products|length }}件あります。一緒に飲むときは、医師・薬剤師にご相談ください。</p>
+  <p>※これは登録済みの製品情報と添文に基づく参考情報です。診断・処方・服薬の判断には使わず、医師・薬剤師にご相談ください。</p>
+  {% if ingredient.source_url %}
+    <p><a href="{{ ingredient.source_url }}" target="_blank" rel="noopener noreferrer">注意文の出典を確認する</a></p>
+  {% endif %}
+</div>
+
+<div class="card">
+  {% for product in products %}
+    <p><a href="{% url 'product_detail' product.pk %}">{{ product.product_name }}</a>（{{ product.product_code }}）</p>
+  {% empty %}
+    <p>該当する薬はありません。</p>
+  {% endfor %}
+</div>
+
+<p><a href="{% url 'keyword_search' %}">漢方薬名で探す画面に戻る</a></p>
+
+{% endblock %}

@@ -1,0 +1,85 @@
+
+/* 全体の基本デザイン */
+body {
+  margin: 0;
+  font-family: sans-serif;
+  color: #333;
+  background: #fffaf2;
+  line-height: 1.7;
+}
+
+/* ヘッダー */
+.site-header {
+  background: #e98b32;
+  padding: 18px 24px;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  flex-wrap: wrap;
+}
+
+.brand {
+  color: white;
+  font-size: 22px;
+  font-weight: bold;
+  text-decoration: none;
+}
+
+.site-header nav a {
+  color: white;
+  text-decoration: none;
+  margin-left: 18px;
+}
+
+/* メイン領域 */
+.container {
+  max-width: 900px;
+  margin: 30px auto;
+  padding: 0 20px;
+}
+
+/* 見出し */
+h1, h2, h3 {
+  color: #79552d;
+}
+
+/* カード */
+.card {
+  background: white;
+  border: 1px solid #eadbc8;
+  border-radius: 10px;
+  padding: 20px;
+  margin-bottom: 20px;
+}
+
+/* 注意事項 */
+.notice {
+  background: #fff3df;
+  border-left: 5px solid #e98b32;
+  padding: 15px;
+  margin: 20px 0;
+}
+
+/* 副作用欄 */
+.side-effect {
+  border-bottom: 1px solid #eee;
+  padding: 12px 0;
+}
+
+.side-effect:last-child {
+  border-bottom: none;
+}
+
+/* リンク */
+a {
+  color: #9a5a1c;
+}
+
+/* フッター */
+.site-footer {
+  background: #f3e6d5;
+  text-align: center;
+  padding: 20px;
+  font-size: 13px;
+  color: #66594b;
+}

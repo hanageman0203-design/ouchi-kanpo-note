@@ -1,0 +1,95 @@
+from django.shortcuts import get_object_or_404, render
+from django.db.models import Q
+from .models import Symptom, KampoProduct, SymptomFormula, ProductSideEffect
+
+
+def home(request):
+    popular_symptoms = Symptom.objects.all()[:8]
+    return render(request, "kampo/home.html", {"symptoms": popular_symptoms})
+
+
+def symptom_list(request):
+    symptoms = Symptom.objects.all()
+    return render(request, "kampo/symptom_list.html", {"symptoms": symptoms})
+
+def symptom_results(request, pk):
+    symptom = get_object_or_404(Symptom, pk=pk)
+
+    links = SymptomFormula.objects.filter(
+        symptom=symptom,
+        is_verified=True
+    ).select_related("formula")
+
+    formula_ids = links.values_list("formula_id", flat=True)
+
+    products = KampoProduct.objects.filter(
+        formula_id__in=formula_ids,
+        is_verified=True
+    ).select_related("formula", "manufacturer").distinct()
+
+    return render(request, "kampo/results.html", {
+        "symptom": symptom,
+        "products": products,
+    })
+
+
+def product_detail(request, pk):
+    product = get_object_or_404(
+        KampoProduct.objects.select_related("formula", "manufacturer"),
+        pk=pk,
+        is_verified=True
+    )
+
+    side_effects = list(
+        ProductSideEffect.objects.filter(
+            product=product
+        ).select_related("side_effect").order_by(
+            "side_effect__category",
+            "side_effect__name"
+        )
+    )
+
+    # 副作用情報がすべて確認済みか判定
+    side_effects_verified = (
+        len(side_effects) > 0
+        and all(effect.is_verified for effect in side_effects)
+    )
+
+    return render(request, "kampo/product_detail.html", {
+        "product": product,
+        "side_effects": side_effects,
+        "side_effects_verified": side_effects_verified,
+    })
+
+
+def keyword_search(request):
+    query = request.GET.get("q", "").strip()
+    products = KampoProduct.objects.none()
+
+    if query:
+        # 製品番号が完全一致する場合は、その製品だけを表示
+        exact_code = KampoProduct.objects.filter(
+            product_code__iexact=query,
+            is_verified=True,
+        )
+
+        if exact_code.exists():
+            products = exact_code.select_related(
+                "formula", "manufacturer"
+            )
+        else:
+            # 製品番号以外は部分一致で検索
+            products = KampoProduct.objects.filter(
+                (
+                    Q(product_name__icontains=query) |
+                    Q(formula__name__icontains=query) |
+                    Q(formula__kana__icontains=query) |
+                    Q(manufacturer__name__icontains=query)
+                ),
+                is_verified=True,
+            ).select_related("formula", "manufacturer")
+
+    return render(request, "kampo/search.html", {
+        "query": query,
+        "products": products,
+    })

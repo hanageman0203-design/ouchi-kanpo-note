@@ -1,0 +1,106 @@
+
+{% extends "base.html" %}
+
+{% block title %}{{ product.product_name }} - おうち漢方ノート{% endblock %}
+
+{% block content %}
+
+<h1>{{ product.product_name }}</h1>
+
+<div class="card">
+  <h2>製品情報</h2>
+
+  <p><strong>製品番号：</strong>{{ product.product_code|default:"未登録" }}</p>
+{% if product.formula %}
+  <p><strong>漢方処方：</strong>{{ product.formula.name }}</p>
+{% else %}
+  <p><strong>漢方処方：</strong>該当なし（外用製品・調剤用生薬）</p>
+{% endif %}
+  <p><strong>メーカー：</strong>{{ product.manufacturer.name }}</p>
+  <p><strong>剤形：</strong>{{ product.dosage_form|default:"未登録" }}</p>
+  <p><strong>顆粒の色調：</strong>{{ product.granule_color|default:"未登録" }}</p>
+  <p><strong>識別コード：</strong>{{ product.identification_code|default:"未登録" }}</p>
+</div>
+
+<div class="card">
+  <h2>効能・効果</h2>
+  <p>{{ product.indications|default:"情報は登録されていません。"|linebreaksbr }}</p>
+</div>
+
+<div class="card">
+  <h2>用法・用量</h2>
+  <p>{{ product.dosage|default:"情報は登録されていません。"|linebreaksbr }}</p>
+</div>
+
+<div class="card">
+  <h2>使用上の注意</h2>
+  <p>{{ product.precautions|default:"情報は登録されていません。"|linebreaksbr }}</p>
+</div>
+
+<div class="card">
+  <h2>副作用情報</h2>
+
+    <div class="notice">
+    <strong>情報をご利用になる前に</strong>
+    <p>
+      {% if side_effects %}
+        {% if side_effects|length > 0 %}
+          {% if side_effects_verified %}
+            副作用情報は公式電子添文と照合済みです。
+          {% else %}
+            以下は参考情報です。製品ごとの電子添文との照合は未完了です。
+          {% endif %}
+        {% endif %}
+      {% endif %}
+      実際の服用や副作用については、医師・薬剤師にご相談ください。
+    </p>
+  </div>
+
+  {% if side_effects %}
+    {% regroup side_effects by side_effect.category as effect_groups %}
+
+    {% for group in effect_groups %}
+      <h3>{{ group.grouper|default:"分類未設定" }}</h3>
+
+      {% for item in group.list %}
+        <div class="side-effect">
+          <strong>{{ item.side_effect.name }}</strong>
+          <p>発現頻度：{{ item.frequency|default:"記載なし" }}</p>
+
+          {% if item.source_url %}
+            <p>
+              <a href="{{ item.source_url }}" target="_blank" rel="noopener noreferrer">
+                情報の出典を確認する
+              </a>
+            </p>
+          {% endif %}
+
+          {% if not item.is_verified %}
+            <p>製品ごとの確認状況：未確認</p>
+          {% endif %}
+        </div>
+      {% endfor %}
+    {% endfor %}
+
+  {% else %}
+    <p>現在、副作用情報は登録されていません。</p>
+  {% endif %}
+</div>
+
+{% if product.source_url %}
+<div class="card">
+  <h2>製品情報の出典</h2>
+  <p>
+    <a href="{{ product.source_url }}" target="_blank" rel="noopener noreferrer">
+      公式情報を確認する
+    </a>
+  </p>
+  {% if product.checked_at %}
+    <p>情報確認日：{{ product.checked_at }}</p>
+  {% endif %}
+</div>
+{% endif %}
+
+<p><a href="{% url 'keyword_search' %}">漢方薬名で探す画面に戻る</a></p>
+
+{% endblock %}

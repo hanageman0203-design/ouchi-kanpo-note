@@ -1,0 +1,203 @@
+from django.shortcuts import get_object_or_404, render
+from django.conf import settings
+from django.views.decorators.http import require_POST
+from google import genai
+from django.db.models import Q
+from .models import Symptom, KampoProduct, SymptomFormula, ProductSideEffect
+
+
+def home(request):
+    popular_symptoms = Symptom.objects.all()[:8]
+    return render(request, "kampo/home.html", {"symptoms": popular_symptoms})
+
+
+def symptom_list(request):
+    symptoms = Symptom.objects.all()
+    return render(request, "kampo/symptom_list.html", {"symptoms": symptoms})
+
+def symptom_results(request, pk):
+    symptom = get_object_or_404(Symptom, pk=pk)
+
+    links = SymptomFormula.objects.filter(
+        symptom=symptom,
+        is_verified=True
+    ).select_related("formula")
+
+    formula_ids = links.values_list("formula_id", flat=True)
+
+    products = KampoProduct.objects.filter(
+        formula_id__in=formula_ids,
+        is_verified=True
+    ).select_related("formula", "manufacturer").distinct()
+
+    return render(request, "kampo/results.html", {
+        "symptom": symptom,
+        "products": products,
+    })
+
+
+def product_detail(request, pk):
+    product = get_object_or_404(
+        KampoProduct.objects.select_related("formula", "manufacturer"),
+        pk=pk,
+        is_verified=True
+    )
+
+    side_effects = list(
+        ProductSideEffect.objects.filter(
+            product=product
+        ).select_related("side_effect").order_by(
+            "side_effect__category",
+            "side_effect__name"
+        )
+    )
+
+    # 副作用情報がすべて確認済みか判定
+    side_effects_verified = (
+        len(side_effects) > 0
+        and all(effect.is_verified for effect in side_effects)
+    )
+
+    return render(request, "kampo/product_detail.html", {
+        "product": product,
+        "side_effects": side_effects,
+        "side_effects_verified": side_effects_verified,
+    })
+
+
+
+@require_POST
+def ai_product_explanation(request, pk):
+    product = get_object_or_404(
+        KampoProduct.objects.select_related("formula", "manufacturer"),
+        pk=pk,
+        is_verified=True
+    )
+
+    side_effects = list(
+        ProductSideEffect.objects.filter(
+            product=product
+        ).select_related("side_effect").order_by(
+            "side_effect__category",
+            "side_effect__name"
+        )
+    )
+
+    side_effects_verified = (
+        len(side_effects) > 0
+        and all(effect.is_verified for effect in side_effects)
+    )
+
+    verified_effects = [
+        effect for effect in side_effects if effect.is_verified
+    ]
+
+    ai_summary = ""
+    ai_error = ""
+
+    try:
+        if not settings.GEMINI_API_KEY:
+            raise ValueError("APIキーが設定されていません。")
+
+        effect_text = "\n".join(
+            f"- 分類：{effect.side_effect.category}／"
+            f"副作用名：{effect.side_effect.name}／"
+            f"頻度：{effect.frequency or '記載なし'}"
+            for effect in verified_effects
+        ) or "確認済みの副作用情報はありません。"
+
+        prompt = f"""
+あなたは漢方製品の公式情報を、一般の方に分かりやすく説明する補助役です。
+
+以下に与えられた登録情報だけを使い、やさしい日本語で整理してください。
+情報にない内容を推測したり、医学的な事実を付け加えたりしないでください。
+記載がない項目は「登録情報に記載がありません」としてください。
+診断、病名の判定、薬の選択・推奨、処方、服用量の変更指示はしないでください。
+副作用を軽く見せたり、安全性を保証したりしないでください。
+最後に、実際の使用については医師・薬剤師に相談するよう案内してください。
+
+【製品名】
+{product.product_name}
+
+【製品番号】
+{product.product_code}
+
+【漢方処方】
+{product.formula.name if product.formula else "該当なし"}
+
+【メーカー】
+{product.manufacturer.name}
+
+【効能・効果】
+{product.indications or "登録情報なし"}
+
+【用法・用量】
+{product.dosage or "登録情報なし"}
+
+【使用上の注意】
+{product.precautions or "登録情報なし"}
+
+【確認済みの副作用情報】
+{effect_text}
+
+【公式情報の出典】
+{product.source_url or "登録情報なし"}
+
+見出しを付け、製品情報・使用上の注意・副作用情報の順に簡潔に説明してください。
+これは登録情報の要約であり、診断や服薬の判断に使うものではありません。
+"""
+
+        client = genai.Client(api_key=settings.GEMINI_API_KEY)
+        response = client.models.generate_content(
+            model="gemini-3.8-flash",
+            contents=prompt,
+        )
+        ai_summary = response.text or "説明文を取得できませんでした。"
+
+    except Exception:
+        ai_error = (
+            "AI説明を取得できませんでした。"
+            "時間をおいて再度お試しください。"
+        )
+
+    return render(request, "kampo/product_detail.html", {
+        "product": product,
+        "side_effects": side_effects,
+        "side_effects_verified": side_effects_verified,
+        "ai_summary": ai_summary,
+        "ai_error": ai_error,
+    })
+
+
+
+def keyword_search(request):
+    query = request.GET.get("q", "").strip()
+    products = KampoProduct.objects.none()
+
+    if query:
+        # 製品番号が完全一致する場合は、その製品だけを表示
+        exact_code = KampoProduct.objects.filter(
+            product_code__iexact=query,
+            is_verified=True,
+        )
+
+        if exact_code.exists():
+            products = exact_code.select_related(
+                "formula", "manufacturer"
+            )
+        else:
+            # 製品番号以外は部分一致で検索
+            products = KampoProduct.objects.filter(
+                (
+                    Q(product_name__icontains=query) |
+                    Q(formula__name__icontains=query) |
+                    Q(formula__kana__icontains=query) |
+                    Q(manufacturer__name__icontains=query)
+                ),
+                is_verified=True,
+            ).select_related("formula", "manufacturer")
+
+    return render(request, "kampo/search.html", {
+        "query": query,
+        "products": products,
+    })

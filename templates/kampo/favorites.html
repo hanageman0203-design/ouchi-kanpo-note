@@ -1,0 +1,28 @@
+
+{% extends "base.html" %}
+
+{% block title %}お気に入り | おうち漢方ノート{% endblock %}
+
+{% block content %}
+<section class="page-section">
+  <h1>お気に入り</h1>
+  <p>登録した漢方薬を一覧で確認できます。</p>
+
+  {% if favorites %}
+    <ul>
+      {% for favorite in favorites %}
+        <li>
+          <a href="{% url 'product_detail' favorite.product.pk %}">
+            {{ favorite.product.product_name }}
+          </a>
+          <small>（製品番号：{{ favorite.product.product_code }}）</small>
+        </li>
+      {% endfor %}
+    </ul>
+  {% else %}
+    <p>お気に入りに登録した漢方薬はありません。</p>
+  {% endif %}
+
+  <p><a href="{% url 'home' %}">トップページへ戻る</a></p>
+</section>
+{% endblock %}

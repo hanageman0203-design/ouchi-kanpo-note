@@ -1,0 +1,76 @@
+
+{% extends "base.html" %}
+
+{% block title %}おうち漢方ノート{% endblock %}
+
+{% block content %}
+
+<section class="hero">
+    <h1>おうち漢方ノート</h1>
+    <p>症状や漢方薬の情報を、わかりやすく調べられるノートです。</p>
+</section>
+
+<section>
+    <h2>漢方薬を探す</h2>
+    <p>気になる症状や漢方薬名から情報を検索できます。</p>
+
+    <p>
+        <a href="{% url 'symptom_list' %}">
+            症状から探す
+        </a>
+    </p>
+
+    <p>
+        <a href="{% url 'keyword_search' %}">
+            キーワードで探す
+        </a>
+    </p>
+</section>
+
+<section>
+    <h2>よく見られている症状</h2>
+
+    {% if symptoms %}
+        <ul>
+            {% for symptom in symptoms %}
+                <li>
+                    <a href="{% url 'symptom_results' symptom.pk %}">
+                        {{ symptom.name }}
+                    </a>
+                </li>
+            {% endfor %}
+        </ul>
+    {% else %}
+        <p>現在、登録されている症状はありません。</p>
+    {% endif %}
+</section>
+
+{% if user.is_authenticated %}
+<section>
+    <h2>あなたの常備薬</h2>
+    <p>ふだん飲んでいる漢方薬です。別の漢方薬を見たときに、同じ生薬が入っていたら飲み合わせの注意が出ます。</p>
+
+    {% if regular_medicines %}
+        <ul>
+            {% for item in regular_medicines %}
+                <li>
+                    <a href="{% url 'product_detail' item.product.pk %}">
+                        {{ item.product.product_name }}
+                    </a>
+                    <small>（製品番号：{{ item.product.product_code }}）</small>
+                </li>
+            {% endfor %}
+        </ul>
+    {% else %}
+        <p>まだ常備薬は登録されていません。商品ページの「常備薬に登録する」ボタンから登録できます。</p>
+    {% endif %}
+
+    <p>
+        <a href="{% url 'regular_medicine_list' %}">
+            常備薬の一覧を見る
+        </a>
+    </p>
+</section>
+{% endif %}
+
+{% endblock %}

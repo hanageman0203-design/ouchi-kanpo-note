@@ -1,0 +1,39 @@
+{% extends "base.html" %}
+
+{% block title %}{{ symptom.name }}の検索結果 - おうち漢方ノート{% endblock %}
+
+{% block content %}
+
+<h1>{{ symptom.name }}</h1>
+
+<p>この症状に関連する漢方製品</p>
+
+{% if products %}
+  <div class="card">
+    {% for product in products %}
+      <div class="side-effect">
+        <h3>
+          <a href="{% url 'product_detail' product.pk %}">
+            {{ product.product_name }}
+          </a>
+        </h3>
+
+        <p>製品コード：{{ product.product_code }}</p>
+
+        {% if product.formula %}
+          <p>漢方処方名：{{ product.formula.name }}</p>
+        {% endif %}
+
+        {% if product.manufacturer %}
+          <p>メーカー：{{ product.manufacturer.name }}</p>
+        {% endif %}
+      </div>
+    {% endfor %}
+  </div>
+{% else %}
+  <p>現在、根拠確認済みの関連情報は登録されていません。</p>
+{% endif %}
+
+<p><a href="{% url 'symptom_list' %}">症状一覧に戻る</a></p>
+
+{% endblock %}

@@ -1,0 +1,97 @@
+{% extends "base.html" %}
+
+{% block title %}キーワードで探す - おうち漢方ノート{% endblock %}
+
+{% block content %}
+
+<h1>キーワードで探す</h1>
+
+<div class="card">
+  <form method="get" action="{% url 'keyword_search' %}">
+    <label for="search-query">製品名・製品番号・処方名・メーカー名・効能・効果（症状）</label>
+    <input
+      type="text"
+      id="search-query"
+      name="q"
+      value="{{ query }}"
+      placeholder="例：葛根湯、頭痛"
+    >
+    <button type="submit">検索する</button>
+  </form>
+</div>
+
+{% if query %}
+  <h2>「{{ query }}」の検索結果</h2>
+
+  {% if products %}
+    {% if ai_recommendations %}
+    <div class="card" style="background-color: #fff3e8; border: 2px solid #e98b32;">
+      <h3>AIのおすすめ</h3>
+      <p>検索結果の中から、AIがおすすめを選びました。</p>
+      {% for item in ai_recommendations %}
+      <div>
+        <h4>
+          <a href="{% url 'product_detail' item.product.pk %}">
+            {{ item.product.product_name }}
+          </a>
+        </h4>
+        <p>製品番号：{{ item.product.product_code }}</p>
+        {% if item.reason %}
+        <p>{{ item.reason }}</p>
+        {% endif %}
+      </div>
+      {% endfor %}
+      <p>※これは登録済みの製品情報に基づく参考情報です。診断・処方・服薬の判断には使わず、医師・薬剤師にご相談ください。</p>
+    </div>
+    {% endif %}
+    {% for product in products %}
+      <div class="card">
+        <h3>
+          <a href="{% url 'product_detail' product.pk %}">
+            {{ product.product_name }}
+          </a>
+        </h3>
+        <p>製品番号：{{ product.product_code }}</p>
+      {% if product.formula %}
+        <p>漢方処方：{{ product.formula.name }}</p>
+      {% else %}
+        <p>漢方処方：該当なし（外用製品・調剤用生薬など）</p>
+      {% endif %}
+        <p>メーカー：{{ product.manufacturer.name }}</p>
+      {% if product.indications %}
+        <p>効能・効果：{{ product.indications|truncatechars:120 }}</p>
+      {% endif %}
+        <p>
+          <a href="{% url 'product_detail' product.pk %}">
+            詳細を見る
+          </a>
+        </p>
+      </div>
+    {% endfor %}
+  {% else %}
+    <p>該当する漢方薬は見つかりませんでした。</p>
+
+    {% if ai_suggestions %}
+    <div class="card">
+      <h3>AIからの提案：これらの漢方はどうですか？</h3>
+      <p>登録済みの製品情報から、AIが候補を選びました。</p>
+      {% for item in ai_suggestions %}
+      <div>
+        <h4>
+          <a href="{% url 'product_detail' item.product.pk %}">
+            {{ item.product.product_name }}
+          </a>
+        </h4>
+        <p>製品番号：{{ item.product.product_code }}</p>
+        {% if item.reason %}
+        <p>{{ item.reason }}</p>
+        {% endif %}
+      </div>
+      {% endfor %}
+      <p>※これは登録済みの製品情報に基づく参考情報です。診断・処方・服薬の判断には使わず、医師・薬剤師にご相談ください。</p>
+    </div>
+    {% endif %}
+  {% endif %}
+{% endif %}
+
+{% endblock %}

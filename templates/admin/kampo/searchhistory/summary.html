@@ -1,0 +1,65 @@
+{% extends "admin/base_site.html" %}
+
+{% block breadcrumbs %}
+<div class="breadcrumbs">
+<a href="{% url 'admin:index' %}">ホーム</a>
+&rsaquo; 検索データ集計
+</div>
+{% endblock %}
+
+{% block content %}
+<h1>検索データ集計</h1>
+
+<div class="module">
+    <h2>全体</h2>
+    <p>検索総件数：{{ total_searches }} 件</p>
+    <p>検索した会員数：{{ active_members }} 人</p>
+</div>
+
+<div class="module">
+    <h2>症状別検索回数</h2>
+    {% if symptom_data %}
+    <table>
+        <thead>
+            <tr><th>検索された症状</th><th>回数</th></tr>
+        </thead>
+        <tbody>
+            {% for item in symptom_data %}
+            <tr>
+                <td>{{ item.query }}</td>
+                <td>{{ item.total }} 回</td>
+            </tr>
+            {% endfor %}
+        </tbody>
+    </table>
+    {% else %}
+    <p>まだ検索データはありません。</p>
+    {% endif %}
+</div>
+
+<div class="module">
+    <h2>キーワード別検索回数</h2>
+    {% if keyword_data %}
+    <table>
+        <thead>
+            <tr><th>検索キーワード</th><th>回数</th></tr>
+        </thead>
+        <tbody>
+            {% for item in keyword_data %}
+            <tr>
+                <td>{{ item.query }}</td>
+                <td>{{ item.total }} 回</td>
+            </tr>
+            {% endfor %}
+        </tbody>
+    </table>
+    {% else %}
+    <p>まだ検索データはありません。</p>
+    {% endif %}
+</div>
+
+<p>
+    この画面には個人名・メールアドレス・会員ごとの履歴を表示せず、
+    集計結果のみを表示します。
+</p>
+{% endblock %}

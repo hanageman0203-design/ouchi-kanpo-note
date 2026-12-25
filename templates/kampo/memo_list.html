@@ -1,0 +1,32 @@
+{% extends "base.html" %}
+
+{% block title %}メモ | おうち漢方ノート{% endblock %}
+
+{% block content %}
+<section class="page-section">
+  <h1>メモ</h1>
+  <p>飲んだ漢方薬の効き目を記録したメモの一覧です。</p>
+
+  {% if memos %}
+    <ul>
+      {% for memo in memos %}
+        <li>
+          <a href="{% url 'product_detail' memo.product.pk %}">
+            {{ memo.product.product_name }}
+          </a>
+          <small>（製品番号：{{ memo.product.product_code }}）</small><br>
+          <strong>効き目：{{ memo.get_effectiveness_display }}</strong>
+          {% if memo.taken_date %}（飲んだ日：{{ memo.taken_date }}）{% endif %}<br>
+          {{ memo.note|linebreaksbr }}<br>
+          <a href="{% url 'memo_edit' memo.pk %}">編集する</a>
+          <a href="{% url 'memo_delete' memo.pk %}">削除する</a>
+        </li>
+      {% endfor %}
+    </ul>
+  {% else %}
+    <p>まだメモはありません。製品ページの「メモを書く」から記録できます。</p>
+  {% endif %}
+
+  <p><a href="{% url 'home' %}">トップページへ戻る</a></p>
+</section>
+{% endblock %}

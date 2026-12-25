@@ -1,0 +1,40 @@
+{% load static %}
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{% block title %}おうち漢方ノート{% endblock %}</title>
+  <link rel="stylesheet" href="{% static 'kampo/style.css' %}">
+</head>
+<body>
+<header class="site-header">
+  <a class="brand" href="{% url 'home' %}">おうち漢方ノート</a>
+  <nav>
+    <a href="{% url 'symptom_list' %}">症状から探す</a>
+    <a href="{% url 'keyword_search' %}">漢方薬名で探す</a>
+
+    {% if user.is_authenticated %}
+      <a href="{% url 'search_history' %}">検索履歴</a>
+      <a href="{% url 'memo_list' %}">メモ</a>
+      <a href="{% url 'regular_medicine_list' %}">常備薬</a>
+      <span>{{ user.username }} さん</span>
+      <form method="post" action="{% url 'logout' %}" style="display:inline;">
+        {% csrf_token %}
+        <button type="submit">ログアウト</button>
+      </form>
+    {% else %}
+      <a href="{% url 'register' %}">新規会員登録</a>
+      <a href="{% url 'login' %}">ログイン</a>
+    {% endif %}
+  </nav>
+</header>
+<main class="container">
+  {% block content %}{% endblock %}
+</main>
+<footer class="site-footer">
+  <p>本サイトは漢方薬の情報検索を目的とした学習用アプリです。診断・処方・治療を行うものではありません。</p>
+  <p>症状が強い、長引く、または不安がある場合は医師・薬剤師にご相談ください。</p>
+</footer>
+</body>
+</html>

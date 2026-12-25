@@ -1,0 +1,31 @@
+{% extends "base.html" %}
+
+{% block title %}常備薬 | おうち漢方ノート{% endblock %}
+
+{% block content %}
+<section class="page-section">
+  <h1>常備薬</h1>
+  <p>ふだん飲んでいる漢方薬を一覧で確認できます。別の漢方薬を見たときに、ここに登録した薬と同じ生薬が入っていたら、飲み合わせの注意が出ます。</p>
+
+  {% if regular_medicines %}
+    <ul>
+      {% for item in regular_medicines %}
+        <li>
+          <a href="{% url 'product_detail' item.product.pk %}">
+            {{ item.product.product_name }}
+          </a>
+          <small>（製品番号：{{ item.product.product_code }}）</small>
+          <form method="post" action="{% url 'regular_medicine_remove' item.pk %}" style="display:inline;">
+            {% csrf_token %}
+            <button type="submit">削除する</button>
+          </form>
+        </li>
+      {% endfor %}
+    </ul>
+  {% else %}
+    <p>常備薬に登録した漢方薬はありません。商品ページの「常備薬に登録する」ボタンから登録できます。</p>
+  {% endif %}
+
+  <p><a href="{% url 'home' %}">トップページへ戻る</a></p>
+</section>
+{% endblock %}

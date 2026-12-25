@@ -1,0 +1,51 @@
+{% extends "base.html" %}
+
+{% block title %}新規会員登録 | おうち漢方ノート{% endblock %}
+
+{% block content %}
+<section class="page-section">
+  <h1>新規会員登録</h1>
+  <p>おうち漢方ノートをご利用いただくための会員登録です。</p>
+
+  {% if messages %}
+    {% for message in messages %}
+      <p>{{ message }}</p>
+    {% endfor %}
+  {% endif %}
+
+  {% if form.errors %}
+    <div class="error-message">
+      <p>入力内容を確認してください。</p>
+      {{ form.errors }}
+    </div>
+  {% endif %}
+
+  <form method="post">
+    {% csrf_token %}
+
+    <p>
+      <label for="{{ form.username.id_for_label }}">ユーザー名</label><br>
+      {{ form.username }}
+    </p>
+
+    <p>
+      <label for="{{ form.email.id_for_label }}">メールアドレス</label><br>
+      {{ form.email }}
+    </p>
+
+    <p>
+      <label for="{{ form.password1.id_for_label }}">パスワード</label><br>
+      {{ form.password1 }}
+    </p>
+
+    <p>
+      <label for="{{ form.password2.id_for_label }}">パスワード（確認）</label><br>
+      {{ form.password2 }}
+    </p>
+
+    <button type="submit">会員登録する</button>
+  </form>
+
+  <p>すでに会員の方は <a href="{% url 'login' %}">ログイン</a> してください。</p>
+</section>
+{% endblock %}

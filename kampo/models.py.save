@@ -1,0 +1,99 @@
+
+from django.db import models
+
+
+class Symptom(models.Model):
+    name = models.CharField("症状名", max_length=100, unique=True)
+    category = models.CharField("カテゴリ", max_length=100, blank=True)
+    description = models.TextField("説明", blank=True)
+
+    class Meta:
+        verbose_name = "症状"
+        verbose_name_plural = "症状"
+        ordering = ["category", "name"]
+
+    def __str__(self):
+        return self.name
+
+
+class KampoFormula(models.Model):
+    name = models.CharField("処方名", max_length=100, unique=True)
+    kana = models.CharField("読み方", max_length=100, blank=True)
+    overview = models.TextField("処方の概要（出典確認後に入力）", blank=True)
+
+    class Meta:
+        verbose_name = "漢方処方"
+        verbose_name_plural = "漢方処方"
+        ordering = ["kana", "name"]
+
+    def __str__(self):
+        return self.name
+
+
+class Manufacturer(models.Model):
+    name = models.CharField("メーカー名", max_length=100, unique=True)
+    official_url = models.URLField("公式サイト", blank=True)
+
+    class Meta:
+        verbose_name = "メーカー"
+        verbose_name_plural = "メーカー"
+        ordering = ["name"]
+
+    def __str__(self):
+        return self.name
+
+
+class KampoProduct(models.Model):
+    formula = models.ForeignKey(
+        KampoFormula, on_delete=models.PROTECT,
+        related_name="products", verbose_name="漢方処方"
+    )
+    manufacturer = models.ForeignKey(
+        Manufacturer, on_delete=models.PROTECT,
+        related_name="products", verbose_name="メーカー"
+    )
+    product_name = models.CharField("製品名", max_length=150)
+    product_code = models.CharField("製品番号", max_length=20, blank=True)
+    granule_color = models.CharField("顆粒の色調", max_length=50, blank=True)
+    identification_code = models.CharField("識別コード", max_length=50, blank=True)
+    package_design = models.TextField("分包の色・デザイン", blank=True)
+    dosage_form = models.CharField("剤形", max_length=100, blank=True)
+    indications = models.TextField("効能・効果（公式情報を確認して入力）", blank=True)
+    dosage = models.TextField("用法・用量（公式情報を確認して入力）", blank=True)
+    precautions = models.TextField("使用上の注意（公式情報を確認して入力）", blank=True)
+    source_url = models.URLField("製品情報の出典URL", blank=True)
+    checked_at = models.DateField("情報確認日", null=True, blank=True)
+    is_verified = models.BooleanField("公式情報を確認済み", default=False)
+
+    class Meta:
+        verbose_name = "漢方薬製品"
+        verbose_name_plural = "漢方薬製品"
+        ordering = ["formula__kana", "product_name"]
+
+    def __str__(self):
+        return f"{self.product_name}（{self.manufacturer.name}）"
+
+
+class SymptomFormula(models.Model):
+    symptom = models.ForeignKey(
+        Symptom, on_delete=models.CASCADE,
+        related_name="formula_links", verbose_name="症状"
+    )
+    formula = models.ForeignKey(
+        KampoFormula, on_delete=models.CASCADE,
+        related_name="symptom_links", verbose_name="漢方処方"
+    )
+    basis_note = models.TextField("関連付けの根拠・補足", blank=True)
+    source_url = models.URLField("根拠資料URL", blank=True)
+    checked_at = models.DateField("根拠確認日", null=True, blank=True)
+    is_verified = models.BooleanField("根拠を確認済み", default=False)
+
+    class Meta:
+        verbose_name = "症状と処方の関連"
+        verbose_name_plural = "症状と処方の関連"
+        constraints = [
+            models.UniqueConstraint(fields=["symptom", "formula"], name="unique_symptom_formula")
+        ]
+
+    def __str__(self):
+        return f"{self.symptom} - {self.formula}"

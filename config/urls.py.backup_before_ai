@@ -1,0 +1,12 @@
+from django.contrib import admin
+from django.urls import path
+from kampo import views
+
+urlpatterns = [
+    path("admin/", admin.site.urls),
+    path("", views.home, name="home"),
+    path("symptoms/", views.symptom_list, name="symptom_list"),
+    path("symptoms/<int:pk>/", views.symptom_results, name="symptom_results"),
+    path("products/<int:pk>/", views.product_detail, name="product_detail"),
+    path("search/", views.keyword_search, name="keyword_search"),
+]

@@ -1,0 +1,57 @@
+# おうち漢方ノート（Django版）
+
+症状を選択し、登録済みの漢方薬情報を検索・閲覧する個人修了課題用のWebアプリです。
+初期版はAIによる診断・処方を行いません。登録データがない場合は検索結果が空になります。
+
+## 1. 動作環境
+- Python 3.10以上（推奨：3.12）
+- pip
+- macOS / Windows
+
+## 2. 起動方法（Mac）
+ターミナルを開き、このフォルダへ移動します。
+
+```bash
+cd ouchi_kanpo_note
+python3 -m venv .venv
+source .venv/bin/activate
+pip install -r requirements.txt
+python manage.py migrate
+python manage.py createsuperuser
+python manage.py runserver
+```
+
+ブラウザで http://127.0.0.1:8000/ を開きます。
+
+## 3. 起動方法（Windows）
+```powershell
+cd ouchi_kanpo_note
+py -m venv .venv
+.venv\Scripts\activate
+pip install -r requirements.txt
+py manage.py migrate
+py manage.py createsuperuser
+py manage.py runserver
+```
+ブラウザで http://127.0.0.1:8000/ を開きます。
+
+## 4. 漢方薬データの登録
+管理画面 http://127.0.0.1:8000/admin/ にスーパーユーザーでログインします。
+「症状」「処方」「メーカー」「漢方薬製品」「症状と処方の関連」から登録してください。
+
+- 処方名（例：銀翹散）と、メーカーごとの製品名は分けて登録します。
+- メーカー、効能・効果、用法・用量、注意事項は、製品ごとの最新の公式情報・添付文書を確認して入力してください。
+- 症状と処方の関連付けには、根拠資料のURLと確認日を入力してください。
+- サンプルデータは医学的な推奨ではありません。根拠確認前の関連付けを公開しないでください。
+
+## 5. 主な画面
+- `/` ホーム
+- `/symptoms/` 症状一覧
+- `/symptoms/<id>/` 症状ごとの検索結果
+- `/products/<id>/` 製品詳細
+- `/admin/` 管理画面
+
+## 6. 注意
+本アプリは情報検索を目的とし、診断・処方・治療を行いません。
+症状が強い、長引く、息苦しさ・高熱などがある場合は、医療機関に相談してください。
+個人の体験談を一般的な服用方法として掲載しないでください。

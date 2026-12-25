@@ -1,0 +1,18 @@
+{% extends "base.html" %}
+
+{% block title %}{% if memo %}メモを編集する{% else %}メモを書く{% endif %} | おうち漢方ノート{% endblock %}
+
+{% block content %}
+<section class="page-section">
+  <h1>{% if memo %}メモを編集する{% else %}メモを書く{% endif %}</h1>
+  <p>{{ product.product_name }}（{{ product.product_code }}）のメモです。</p>
+
+  <form method="post">
+    {% csrf_token %}
+    {{ form.as_p }}
+    <button type="submit">保存する</button>
+  </form>
+
+  <p><a href="{% url 'product_detail' product.pk %}">製品ページに戻る（保存せずにやめる）</a></p>
+</section>
+{% endblock %}

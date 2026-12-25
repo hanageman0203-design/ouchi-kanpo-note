@@ -1,0 +1,31 @@
+{% extends "base.html" %}
+
+{% block title %}症状から探す - おうち漢方ノート{% endblock %}
+
+{% block content %}
+
+<h1>症状から探す</h1>
+
+<p>気になる症状を選んでください。</p>
+
+{% if symptoms %}
+  <div class="card">
+    {% for symptom in symptoms %}
+      <div class="side-effect">
+        <h3>
+          <a href="{% url 'symptom_results' symptom.pk %}">
+            {{ symptom.name }}
+          </a>
+        </h3>
+
+        {% if symptom.category %}
+          <p>カテゴリ：{{ symptom.category }}</p>
+        {% endif %}
+      </div>
+    {% endfor %}
+  </div>
+{% else %}
+  <p>現在、症状情報は登録されていません。</p>
+{% endif %}
+
+{% endblock %}

@@ -1,0 +1,26 @@
+{% extends "base.html" %}
+
+{% block title %}検索履歴 | おうち漢方ノート{% endblock %}
+
+{% block content %}
+<section class="page-section">
+  <h1>検索履歴</h1>
+  <p>最近の検索履歴（直近10件）を表示しています。</p>
+
+  {% if histories %}
+    <ul>
+      {% for history in histories %}
+        <li>
+          <strong>{{ history.get_search_type_display }}</strong>
+          ：{{ history.query }}
+          <small>{{ history.created_at|date:"Y年m月d日 H:i" }}</small>
+        </li>
+      {% endfor %}
+    </ul>
+  {% else %}
+    <p>まだ検索履歴はありません。</p>
+  {% endif %}
+
+  <p><a href="{% url 'home' %}">トップページへ戻る</a></p>
+</section>
+{% endblock %}

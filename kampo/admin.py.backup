@@ -1,0 +1,184 @@
+from django.contrib import admin
+from django.db.models import Count
+from django.shortcuts import redirect
+from django.urls import path
+from django.template.response import TemplateResponse
+from .models import (
+    Symptom,
+    KampoFormula,
+    Manufacturer,
+    KampoProduct,
+    SymptomFormula,
+    KampoSideEffect,
+    SideEffect,
+    ProductSideEffect,
+    SearchHistory,
+    Favorite,
+    MemberProfile,
+)
+
+
+@admin.register(Symptom)
+class SymptomAdmin(admin.ModelAdmin):
+    list_display = ("name", "category")
+    search_fields = ("name", "category")
+
+
+@admin.register(KampoFormula)
+class KampoFormulaAdmin(admin.ModelAdmin):
+    list_display = ("name", "kana")
+    search_fields = ("name", "kana")
+
+
+@admin.register(Manufacturer)
+class ManufacturerAdmin(admin.ModelAdmin):
+    list_display = ("name", "official_url")
+    search_fields = ("name",)
+
+
+@admin.register(KampoProduct)
+class KampoProductAdmin(admin.ModelAdmin):
+    list_display = (
+        "product_name",
+        "product_code",
+        "product_type",
+        "formula",
+        "manufacturer",
+        "granule_color",
+        "identification_code",
+        "is_verified",
+        "checked_at",
+    )
+    list_filter = ("product_type", "manufacturer", "is_verified")
+    search_fields = (
+        "product_name",
+        "product_code",
+        "formula__name",
+        "manufacturer__name",
+    )
+
+
+@admin.register(SymptomFormula)
+class SymptomFormulaAdmin(admin.ModelAdmin):
+    list_display = ("symptom", "formula", "is_verified", "checked_at")
+    list_filter = ("is_verified",)
+    search_fields = ("symptom__name", "formula__name")
+
+
+@admin.register(KampoSideEffect)
+class KampoSideEffectAdmin(admin.ModelAdmin):
+    list_display = (
+        "product",
+        "name",
+        "category",
+        "frequency",
+        "is_verified",
+        "checked_at",
+    )
+    list_filter = ("category", "is_verified")
+    search_fields = (
+        "product__product_name",
+        "product__product_code",
+        "name",
+        "description",
+    )
+
+
+@admin.register(SideEffect)
+class SideEffectAdmin(admin.ModelAdmin):
+    list_display = ("name", "category")
+    list_filter = ("category",)
+    search_fields = ("name", "description")
+
+
+@admin.register(ProductSideEffect)
+class ProductSideEffectAdmin(admin.ModelAdmin):
+    list_display = (
+        "product",
+        "side_effect",
+        "frequency",
+        "is_verified",
+        "checked_at",
+    )
+    list_filter = ("is_verified",)
+    search_fields = (
+        "product__product_name",
+        "product__product_code",
+        "side_effect__name",
+    )
+
+
+@admin.register(SearchHistory)
+class SearchHistoryAdmin(admin.ModelAdmin):
+    def get_urls(self):
+        urls = super().get_urls()
+        custom_urls = [
+            path(
+                "summary/",
+                self.admin_site.admin_view(self.summary_view),
+                name="kampo_searchhistory_summary",
+            ),
+        ]
+        return custom_urls + urls
+
+    def changelist_view(self, request, extra_context=None):
+        return redirect("admin:kampo_searchhistory_summary")
+
+    def summary_view(self, request):
+        queryset = SearchHistory.objects.all()
+
+        symptom_data = (
+            queryset.filter(search_type="symptom")
+            .values("query")
+            .annotate(total=Count("id"))
+            .order_by("-total", "query")
+        )
+
+        keyword_data = (
+            queryset.filter(search_type="keyword")
+            .values("query")
+            .annotate(total=Count("id"))
+            .order_by("-total", "query")
+        )
+
+        context = {
+            **self.admin_site.each_context(request),
+            "opts": self.model._meta,
+            "title": "検索データ集計",
+            "total_searches": queryset.count(),
+            "active_members": queryset.values("user_id").distinct().count(),
+            "symptom_data": symptom_data,
+            "keyword_data": keyword_data,
+        }
+
+        return TemplateResponse(
+            request,
+            "admin/kampo/searchhistory/summary.html",
+            context,
+        )
+
+    def has_add_permission(self, request):
+        return False
+
+    def has_change_permission(self, request, obj=None):
+        return False
+
+    def has_delete_permission(self, request, obj=None):
+        return False
+
+@admin.register(Favorite)
+class FavoriteAdmin(admin.ModelAdmin):
+    list_display = ("user", "product", "created_at")
+    list_filter = ("created_at",)
+    search_fields = (
+        "user__username",
+        "product__product_name",
+        "product__product_code",
+    )
+    readonly_fields = ("created_at",)
+
+@admin.register(MemberProfile)
+class MemberProfileAdmin(admin.ModelAdmin):
+    list_display = ("user", "plan")
+    list_filter = ("plan",)
+    search_fields = ("user__username", "user__email")
